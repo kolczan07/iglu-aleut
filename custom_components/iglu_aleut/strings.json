@@ -14,8 +14,7 @@
         "data": {
           "host": "IP address",
           "port": "Port",
-          "slave": "Device ID on the bus",
-          "address_offset": "Address offset"
+          "slave": "Device ID on the bus"
         }
       },
       "rtu_over_tcp": {
@@ -23,8 +22,7 @@
         "data": {
           "host": "IP address",
           "port": "Port",
-          "slave": "Device ID on the bus",
-          "address_offset": "Address offset"
+          "slave": "Device ID on the bus"
         }
       },
       "serial": {
@@ -34,8 +32,7 @@
           "baudrate": "Baud rate",
           "parity": "Parity",
           "stopbits": "Stop bits",
-          "slave": "Device ID on the bus",
-          "address_offset": "Address offset"
+          "slave": "Device ID on the bus"
         }
       }
     },
@@ -53,7 +50,6 @@
         "title": "Options",
         "data": {
           "scan_interval": "Polling interval (s)",
-          "address_offset": "Address offset",
           "word_order": "32-bit word order"
         }
       }

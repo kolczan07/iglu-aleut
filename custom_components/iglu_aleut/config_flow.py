@@ -2,16 +2,21 @@ import voluptuous as vol
 
 from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigFlow, OptionsFlowWithReload
 from homeassistant.core import callback
+from homeassistant.helpers.selector import (
+    SelectSelector, SelectSelectorConfig, SelectSelectorMode,
+)
 
 from .const import (
-    CONF_BAUDRATE, CONF_OFFSET, CONF_PARITY, CONF_SCAN, CONF_SLAVE, CONF_STOPBITS,
-    CONF_TYPE, CONF_WORD_ORDER, DEFAULT_OFFSET, DEFAULT_SCAN, DOMAIN, HIGH_FIRST, LOW_FIRST,
+    CONF_BAUDRATE, CONF_PARITY, CONF_SCAN, CONF_SLAVE, CONF_STOPBITS,
+    CONF_TYPE, CONF_WORD_ORDER, DEFAULT_SCAN, DOMAIN, HIGH_FIRST, LOW_FIRST,
     TYPE_RTU_TCP, TYPE_SERIAL, TYPE_TCP,
 )
 from .modbus import build_client, read_all
 
-SLAVE = vol.All(vol.Coerce(int), vol.Range(min=1, max=247))
-OFFSET = vol.All(vol.Coerce(int), vol.Range(min=-1, max=1))
+# lista rozwijana zamiast suwaka
+SLAVE = SelectSelector(SelectSelectorConfig(
+    options=[str(n) for n in range(1, 248)], mode=SelectSelectorMode.DROPDOWN,
+))
 
 
 class IgluConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -40,7 +45,7 @@ class IgluConfigFlow(ConfigFlow, domain=DOMAIN):
             self._get_reconfigure_entry() if self.source == SOURCE_RECONFIGURE else None
         )
         if user_input is not None:
-            data = {**user_input, CONF_TYPE: kind}
+            data = {**user_input, CONF_TYPE: kind, CONF_SLAVE: int(user_input[CONF_SLAVE])}
             target = data.get("host", data["port"])
             await self.async_set_unique_id(f"{target}:{data['port']}:{data[CONF_SLAVE]}")
             if entry is None:
@@ -52,16 +57,14 @@ class IgluConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_abort(reason="already_configured")
             client = build_client(data)
             try:
-                await read_all(client, data[CONF_SLAVE], data[CONF_OFFSET])
+                await read_all(client, data[CONF_SLAVE])
             except (ConnectionError, OSError, TimeoutError):
                 errors["base"] = "cannot_connect"
             else:
                 if entry is None:
                     return self.async_create_entry(title="Iglu Aleut", data=data)
-                # przesunięcie z opcji nie może przykryć nowo wpisanego
-                options = {k: v for k, v in entry.options.items() if k != CONF_OFFSET}
                 return self.async_update_reload_and_abort(
-                    entry, unique_id=self.unique_id, data=data, options=options
+                    entry, unique_id=self.unique_id, data=data
                 )
             finally:
                 client.close()
@@ -80,11 +83,10 @@ class IgluConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required("host"): str,
                 vol.Required("port", default=502): vol.Coerce(int),
             }
-        fields[vol.Required(CONF_SLAVE, default=1)] = SLAVE
-        fields[vol.Required(CONF_OFFSET, default=DEFAULT_OFFSET)] = OFFSET
+        fields[vol.Required(CONF_SLAVE, default="1")] = SLAVE
         suggested = user_input
         if suggested is None and entry is not None:
-            suggested = {**entry.data, **entry.options}
+            suggested = {**entry.data, CONF_SLAVE: str(entry.data[CONF_SLAVE])}
         schema = self.add_suggested_values_to_schema(vol.Schema(fields), suggested)
         return self.async_show_form(step_id=kind, data_schema=schema, errors=errors)
 
@@ -103,7 +105,6 @@ class IgluOptionsFlow(OptionsFlowWithReload):
             vol.Required(CONF_SCAN, default=cfg.get(CONF_SCAN, DEFAULT_SCAN)): vol.All(
                 vol.Coerce(int), vol.Range(min=5, max=600)
             ),
-            vol.Required(CONF_OFFSET, default=cfg.get(CONF_OFFSET, DEFAULT_OFFSET)): OFFSET,
             vol.Required(
                 CONF_WORD_ORDER, default=cfg.get(CONF_WORD_ORDER, LOW_FIRST)
             ): vol.In([LOW_FIRST, HIGH_FIRST]),

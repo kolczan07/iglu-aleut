@@ -1,7 +1,7 @@
 # Iglu Aleut (Modbus) dla Home Assistant
 
 Nieoficjalna integracja pompy ciepła Iglu Aleut ze sterownikiem **Danfoss**, po lokalnym Modbusie, bez chmury.
-Wersja 0.1.1: **tylko odczyt**.
+Wersja 0.2.0: **tylko odczyt**.
 
 ## Instalacja (HACS)
 
@@ -11,9 +11,21 @@ Wersja 0.1.1: **tylko odczyt**.
 
 Ręcznie: skopiuj `custom_components/iglu_aleut` do `config/custom_components/`.
 
+## Karta
+
+Po aktualizacji zrestartuj HA i odśwież przeglądarkę lub wyczyść pamięć podręczną aplikacji. Potem: Dodaj kartę → **Iglu Aleut**.
+
+```yaml
+type: custom:iglu-aleut-card
+name: Dom        # opcjonalnie, nazwa w nagłówku
+view: all        # all (zakładki), home, stats, settings
+```
+
+Statystyki korzystają z historii zapisanej przez Home Assistant, więc zaczynają się od dnia instalacji.
+
 ## Uwagi
 
 - Jeżeli pompa jest już czytana przez `modbus:` w YAML, na RS485 usuń lub wyłącz tamten blok: port może mieć tylko jednego mastera.
-- Wartości z sąsiedniego rejestru: domyślne przesunięcie adresów to -1, można je zmienić w opcjach.
+- Adresy są na stałe przesunięte o -1 względem listy Danfossa.
 - Nierealne liczniki energii lub godzin: w opcjach zmień kolejność słów 32-bit.
 - Część encji (parametry serwisowe, ciśnienia) jest domyślnie wyłączona.

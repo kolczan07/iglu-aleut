@@ -1,10 +1,17 @@
 {
   "domain": "iglu_aleut",
   "name": "Iglu Aleut (Modbus)",
+  "after_dependencies": [
+    "recorder"
+  ],
   "codeowners": [
     "@kolczan07"
   ],
   "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
   "documentation": "https://github.com/kolczan07/iglu-aleut",
   "integration_type": "device",
   "iot_class": "local_polling",
@@ -13,5 +20,5 @@
     "pymodbus>=3.7",
     "pyserial>=3.5"
   ],
-  "version": "0.1.1"
+  "version": "0.2.0"
 }

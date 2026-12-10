@@ -14,6 +14,7 @@ class IgluEntity(CoordinatorEntity):
         entry_id = coordinator.config_entry.entry_id
         self._attr_unique_id = f"{entry_id}_{key}"
         self._attr_name = name
+        self._attr_translation_key = key
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)}, name="Iglu Aleut",
             manufacturer="Iglu", model="Aleut (Danfoss)",
@@ -24,6 +25,8 @@ class IgluRegisterEntity(IgluEntity):
     def __init__(self, coordinator, reg: Reg) -> None:
         super().__init__(coordinator, reg.key, reg.name)
         self.reg = reg
+        # po tym kluczu karta Lovelace rozpoznaje encje, także po zmianie nazwy
+        self._attr_translation_key = reg.key
         self._attr_entity_registry_enabled_default = reg.enabled
 
     @property

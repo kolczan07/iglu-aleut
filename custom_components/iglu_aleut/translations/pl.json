@@ -14,8 +14,7 @@
         "data": {
           "host": "Adres IP",
           "port": "Port",
-          "slave": "Numer urządzenia w magistrali",
-          "address_offset": "Przesunięcie adresów"
+          "slave": "Numer urządzenia w magistrali"
         }
       },
       "rtu_over_tcp": {
@@ -23,8 +22,7 @@
         "data": {
           "host": "Adres IP",
           "port": "Port",
-          "slave": "Numer urządzenia w magistrali",
-          "address_offset": "Przesunięcie adresów"
+          "slave": "Numer urządzenia w magistrali"
         }
       },
       "serial": {
@@ -34,8 +32,7 @@
           "baudrate": "Prędkość",
           "parity": "Parzystość",
           "stopbits": "Bity stopu",
-          "slave": "Numer urządzenia w magistrali",
-          "address_offset": "Przesunięcie adresów"
+          "slave": "Numer urządzenia w magistrali"
         }
       }
     },
@@ -53,7 +50,6 @@
         "title": "Opcje",
         "data": {
           "scan_interval": "Odczyt co (s)",
-          "address_offset": "Przesunięcie adresów",
           "word_order": "Kolejność słów 32-bit"
         }
       }

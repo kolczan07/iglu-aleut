@@ -9,11 +9,11 @@ CONF_SLAVE = "slave"
 CONF_BAUDRATE = "baudrate"
 CONF_PARITY = "parity"
 CONF_STOPBITS = "stopbits"
-CONF_OFFSET = "address_offset"
 CONF_WORD_ORDER = "word_order"
 CONF_SCAN = "scan_interval"
 
 LOW_FIRST = "low_first"
 HIGH_FIRST = "high_first"
 DEFAULT_SCAN = 30
-DEFAULT_OFFSET = -1
+# adresy na liście Danfossa są o 1 wyższe niż te na magistrali
+ADDRESS_OFFSET = -1

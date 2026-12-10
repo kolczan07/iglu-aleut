@@ -95,7 +95,18 @@ REGISTERS: tuple[Reg, ...] = (
     Reg('heater_3kw_start', 5104, 8, 1.0, None, 'Grzałka 3 kW', False, True, None),
     Reg('heater_6kw_start', 5104, 14, 1.0, None, 'Grzałka 6 kW', False, True, None),
     Reg('on', 4000, 1, 1.0, None, 'Pompa ciepła włączona', False, True, None),
-    Reg('eco', 4006, 1, 1.0, None, 'Tryb ECO', False, False, None),
+    Reg('eco', 4006, 1, 1.0, None, 'Tryb ECO', False, True, None),
+    Reg('curve_m20', 4038, None, 0.1, '°C', 'Krzywa grzewcza minus 20 °C', False, True, None),
+    Reg('curve_m15', 4039, None, 0.1, '°C', 'Krzywa grzewcza minus 15 °C', False, True, None),
+    Reg('curve_m10', 4040, None, 0.1, '°C', 'Krzywa grzewcza minus 10 °C', False, True, None),
+    Reg('curve_m5', 4041, None, 0.1, '°C', 'Krzywa grzewcza minus 5 °C', False, True, None),
+    Reg('curve_p0', 4042, None, 0.1, '°C', 'Krzywa grzewcza 0 °C', False, True, None),
+    Reg('curve_p5', 4043, None, 0.1, '°C', 'Krzywa grzewcza plus 5 °C', False, True, None),
+    Reg('curve_p10', 4044, None, 0.1, '°C', 'Krzywa grzewcza plus 10 °C', False, True, None),
+    Reg('curve_p15', 4045, None, 0.1, '°C', 'Krzywa grzewcza plus 15 °C', False, True, None),
+    Reg('curve_p20', 4046, None, 0.1, '°C', 'Krzywa grzewcza plus 20 °C', False, True, None),
+    Reg('disinfection_day', 4008, None, 1.0, None, 'Dzień dezynfekcji', False, True, ('---', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela')),
+    Reg('disinfection_hour', 4071, None, 1.0, 'h', 'Godzina dezynfekcji', False, True, None),
 )
 
 # (adres, bit, klucz, opis, poziom)

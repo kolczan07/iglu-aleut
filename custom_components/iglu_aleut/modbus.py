@@ -6,7 +6,7 @@ from pymodbus.client import AsyncModbusSerialClient, AsyncModbusTcpClient
 from pymodbus.exceptions import ModbusException
 
 from .const import (
-    CONF_BAUDRATE, CONF_PARITY, CONF_SLAVE, CONF_STOPBITS, CONF_TYPE,
+    ADDRESS_OFFSET, CONF_BAUDRATE, CONF_PARITY, CONF_SLAVE, CONF_STOPBITS, CONF_TYPE,
     HIGH_FIRST, TYPE_RTU_TCP, TYPE_SERIAL,
 )
 from .registers import ALARMS, REGISTERS, Reg
@@ -46,7 +46,7 @@ def blocks() -> list[tuple[int, int]]:
     return result
 
 
-async def read_all(client, slave: int, offset: int) -> dict[int, int]:
+async def read_all(client, slave: int) -> dict[int, int]:
     """Zwraca {adres z listy: surowe słowo}. Odrzucone bloki są pomijane."""
     if not client.connected and not await client.connect():
         raise ConnectionError("Brak połączenia Modbus")
@@ -59,7 +59,7 @@ async def read_all(client, slave: int, offset: int) -> dict[int, int]:
     for start, count in blocks():
         try:
             reply = await client.read_holding_registers(
-                start + offset, count=count, **unit
+                start + ADDRESS_OFFSET, count=count, **unit
             )
         except ModbusException as err:
             raise ConnectionError(str(err)) from err

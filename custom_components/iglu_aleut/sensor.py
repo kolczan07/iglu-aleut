@@ -28,12 +28,14 @@ class IgluSensor(IgluRegisterEntity, SensorEntity):
         super().__init__(coordinator, reg)
         self._attr_native_unit_of_measurement = reg.unit
         self._attr_device_class = CLASSES.get(reg.unit)
+        if reg.key == "disinfection_hour":  # godzina zegarowa, nie czas trwania
+            self._attr_device_class = None
         if reg.options:
             self._attr_device_class = SensorDeviceClass.ENUM
             self._attr_options = list(reg.options)
         elif reg.wide or reg.key == "compressor_cycles":
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
-        elif reg.key != "sw_version":
+        elif reg.key not in ("sw_version", "disinfection_hour"):
             self._attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
