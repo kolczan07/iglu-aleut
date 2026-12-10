@@ -1,0 +1,62 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connection",
+        "menu_options": {
+          "tcp": "Modbus TCP",
+          "rtu_over_tcp": "RTU over TCP (gateway)",
+          "serial": "RS485 (serial port)"
+        }
+      },
+      "tcp": {
+        "title": "Modbus TCP",
+        "data": {
+          "host": "IP address",
+          "port": "Port",
+          "slave": "Device ID on the bus",
+          "address_offset": "Address offset"
+        }
+      },
+      "rtu_over_tcp": {
+        "title": "RTU over TCP (gateway)",
+        "data": {
+          "host": "IP address",
+          "port": "Port",
+          "slave": "Device ID on the bus",
+          "address_offset": "Address offset"
+        }
+      },
+      "serial": {
+        "title": "RS485 (serial port)",
+        "data": {
+          "port": "Port",
+          "baudrate": "Baud rate",
+          "parity": "Parity",
+          "stopbits": "Stop bits",
+          "slave": "Device ID on the bus",
+          "address_offset": "Address offset"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot read from the controller"
+    },
+    "abort": {
+      "already_configured": "Already configured",
+      "reconfigure_successful": "Settings saved"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "scan_interval": "Polling interval (s)",
+          "address_offset": "Address offset",
+          "word_order": "32-bit word order"
+        }
+      }
+    }
+  }
+}

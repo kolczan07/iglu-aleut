@@ -1,0 +1,62 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sposób połączenia",
+        "menu_options": {
+          "tcp": "Modbus TCP",
+          "rtu_over_tcp": "RTU przez TCP (bramka)",
+          "serial": "RS485 (port szeregowy)"
+        }
+      },
+      "tcp": {
+        "title": "Modbus TCP",
+        "data": {
+          "host": "Adres IP",
+          "port": "Port",
+          "slave": "Numer urządzenia w magistrali",
+          "address_offset": "Przesunięcie adresów"
+        }
+      },
+      "rtu_over_tcp": {
+        "title": "RTU przez TCP (bramka)",
+        "data": {
+          "host": "Adres IP",
+          "port": "Port",
+          "slave": "Numer urządzenia w magistrali",
+          "address_offset": "Przesunięcie adresów"
+        }
+      },
+      "serial": {
+        "title": "RS485 (port szeregowy)",
+        "data": {
+          "port": "Port",
+          "baudrate": "Prędkość",
+          "parity": "Parzystość",
+          "stopbits": "Bity stopu",
+          "slave": "Numer urządzenia w magistrali",
+          "address_offset": "Przesunięcie adresów"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nie można odczytać sterownika"
+    },
+    "abort": {
+      "already_configured": "Już skonfigurowane",
+      "reconfigure_successful": "Zapisano nowe ustawienia"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje",
+        "data": {
+          "scan_interval": "Odczyt co (s)",
+          "address_offset": "Przesunięcie adresów",
+          "word_order": "Kolejność słów 32-bit"
+        }
+      }
+    }
+  }
+}
