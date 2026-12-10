@@ -1,0 +1,130 @@
+blueprint:
+  name: "Iglu Aleut — CWU z nadwyżki PV"
+  description: >-
+    Podnosi nastawę ciepłej wody, gdy fotowoltaika oddaje prąd do sieci,
+    i przywraca ją, gdy nadwyżka się skończy.
+  domain: automation
+  source_url: https://github.com/kolczan07/iglu-aleut/blob/main/blueprints/automation/iglu_aleut/cwu_pv.yaml
+  input:
+    grid_sensor:
+      name: Moc wymiany z siecią
+      description: Czujnik mocy na przyłączu (W lub kW).
+      selector:
+        entity:
+          domain: sensor
+          device_class: power
+    export_sign:
+      name: Jaki znak ma oddawanie do sieci?
+      description: Sprawdź w słoneczny dzień, co pokazuje czujnik przy eksporcie.
+      default: plus
+      selector:
+        select:
+          options:
+            - label: "Eksport na plusie"
+              value: plus
+            - label: "Eksport na minusie"
+              value: minus
+    cwu_number:
+      name: Nastawa CWU
+      selector:
+        entity:
+          domain: number
+          integration: iglu_aleut
+    boost_temp:
+      name: Temperatura przy nadwyżce
+      default: 55
+      selector:
+        number: {min: 35, max: 65, step: 0.5, unit_of_measurement: "°C"}
+    normal_temp:
+      name: Temperatura normalna
+      default: 45
+      selector:
+        number: {min: 35, max: 65, step: 0.5, unit_of_measurement: "°C"}
+    start_power:
+      name: Włącz, gdy eksport przekracza
+      default: 1500
+      selector:
+        number: {min: 100, max: 15000, step: 100, unit_of_measurement: W}
+    start_minutes:
+      name: przez
+      default: 10
+      selector:
+        number: {min: 1, max: 60, unit_of_measurement: min}
+    stop_power:
+      name: Wyłącz, gdy eksport spadnie poniżej
+      description: Wartość ujemna oznacza pobór z sieci, np. -300.
+      default: 0
+      selector:
+        number: {min: -5000, max: 5000, step: 100, unit_of_measurement: W, mode: box}
+    stop_minutes:
+      name: przez
+      default: 15
+      selector:
+        number: {min: 1, max: 120, unit_of_measurement: min}
+    end_time:
+      name: Najpóźniej przywróć o godzinie
+      default: "18:00:00"
+      selector:
+        time:
+
+mode: single
+
+trigger_variables:
+  grid: !input grid_sensor
+  sign: !input export_sign
+  start_w: !input start_power
+  stop_w: !input stop_power
+
+variables:
+  cwu: !input cwu_number
+  boost: !input boost_temp
+  normal: !input normal_temp
+
+triggers:
+  - trigger: template
+    id: start
+    value_template: >-
+      {% set k = 1000 if state_attr(grid, 'unit_of_measurement') == 'kW' else 1 %}
+      {{ is_number(states(grid)) and
+         states(grid) | float * k * (1 if sign == 'plus' else -1) > start_w }}
+    for:
+      minutes: !input start_minutes
+  - trigger: template
+    id: stop
+    value_template: >-
+      {% set k = 1000 if state_attr(grid, 'unit_of_measurement') == 'kW' else 1 %}
+      {{ is_number(states(grid)) and
+         states(grid) | float * k * (1 if sign == 'plus' else -1) < stop_w }}
+    for:
+      minutes: !input stop_minutes
+  - trigger: time
+    id: end
+    at: !input end_time
+  - trigger: homeassistant
+    id: restart
+    event: start
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: start
+          - condition: time
+            before: !input end_time
+          - "{{ states(cwu) | float(99) < boost }}"
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: "{{ cwu }}"
+            data:
+              value: "{{ boost }}"
+      - conditions:
+          - condition: trigger
+            id: [stop, end, restart]
+          - "{{ states(cwu) | float(0) == boost | float }}"
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: "{{ cwu }}"
+            data:
+              value: "{{ normal }}"

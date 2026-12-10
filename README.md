@@ -28,6 +28,15 @@ type: custom:iglu-aleut-extra-card
 
 Statystyki liczą się od dnia dodania integracji.
 
+## Automatyzacje (blueprinty)
+
+Ustawienia → Automatyzacje i sceny → Schematy (Blueprints) → **Importuj schemat** i wklej adres:
+
+- CWU z nadwyżki PV:
+  `https://github.com/kolczan07/iglu-aleut/blob/main/blueprints/automation/iglu_aleut/cwu_pv.yaml`
+- Powiadomienie o alarmie (wymaga aplikacji mobilnej HA):
+  `https://github.com/kolczan07/iglu-aleut/blob/main/blueprints/automation/iglu_aleut/alarm_powiadomienie.yaml`
+
 ## Uwagi
 
 - Jeżeli pompa jest już czytana przez `modbus:` w YAML, na RS485 usuń lub wyłącz tamten blok: port może mieć tylko jednego mastera.
