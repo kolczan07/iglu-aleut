@@ -134,7 +134,7 @@ class IgluAleutCard extends HTMLElement {
 
   _faults() {
     const list = (this._st("active_alarms")?.attributes.alarmy || [])
-      .map((t) => t.replace(/ \[[^\]]*\]$/, "").replace(": ", " --- "));
+      .map((t) => t.replace(/ \[[^\]]*\]$/, ""));
     return { list, alarm: this._on("alarm"), warning: this._on("warning") };
   }
 
@@ -387,4 +387,220 @@ window.customCards.push({
   type: "iglu-aleut-card",
   name: "Iglu Aleut",
   description: "Karta pompy ciepła Iglu Aleut",
+});
+
+/* ---------- Druga karta: krzywa grzewcza (z edycją) i statystyki ---------- */
+const CURVE = [-20, -15, -10, -5, 0, 5, 10, 15, 20];
+const curveKey = (t) => `curve_${t < 0 ? "m" : "p"}${Math.abs(t)}`;
+const PERIODS = { day: "Dzień", week: "Tydzień", month: "Miesiąc", year: "Rok" };
+const CATEGORIES = [
+  ["Ogrzewanie domu", "electricity_heating", "energy_heating"],
+  ["Ciepła woda", "electricity_hot_water", "energy_hot_water"],
+  ["Chłodzenie", "electricity_cooling", "energy_cooling"],
+];
+
+class IgluAleutExtraCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._open = { curve: false, stats: false };
+    this._draft = null; // edytowana krzywa, dopóki nie zapisana
+    this._period = "week";
+    this._cat = 0;
+    this._stats = {};
+    this.shadowRoot.addEventListener("click", (e) => this._click(e));
+    this.shadowRoot.addEventListener("change", (e) => {
+      const t = e.target.dataset.point;
+      if (t !== undefined) { this._draft[t] = Number(e.target.value); this._render(); }
+    });
+  }
+
+  setConfig(config) { this._c = config; this._sig = null; this._registry = null; }
+  getCardSize() { return 4; }
+  static getStubConfig() { return {}; }
+
+  set hass(h) {
+    this._h = h;
+    if (this._registry !== h.entities) {
+      this._registry = h.entities;
+      this._ids = {};
+      for (const e of Object.values(h.entities || {})) {
+        if (e.platform !== "iglu_aleut" || !e.translation_key) continue;
+        if (this._c.device_id && e.device_id !== this._c.device_id) continue;
+        this._ids[e.translation_key] ??= e.entity_id;
+      }
+    }
+    const sig = CURVE.map((t) => this._value(curveKey(t))).join("|");
+    if (sig !== this._sig) { this._sig = sig; this._render(); }
+    if (this._open.stats) this._load();
+  }
+
+  _value(key) {
+    const n = parseFloat(this._h.states[this._ids[key]]?.state);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  _graph(values) {
+    const points = values.map((v, i) => [i, v]).filter((p) => p[1] !== null);
+    if (!points.length) return `<div class="note">Brak danych o krzywej.</div>`;
+    const all = points.map((p) => p[1]);
+    const min = Math.min(...all), span = Math.max(1, Math.max(...all) - min);
+    const x = (i) => 20 + i * 37, y = (v) => 150 - ((v - min) / span) * 120;
+    return `<svg viewBox="0 0 336 190">
+      ${CURVE.map((t, i) => `<line x1="${x(i)}" x2="${x(i)}" y1="10" y2="170" stroke="var(--divider-color,#556)" stroke-dasharray="8 6"/><text x="${x(i)}" y="185" text-anchor="middle">${t}</text>`).join("")}
+      <polyline fill="none" stroke="var(--primary-color)" stroke-width="2" points="${points.map(([i, v]) => `${x(i)},${y(v)}`).join(" ")}"/>
+      ${points.map(([i, v]) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--primary-color)"/><text class="v" x="${x(i) + 2}" y="${y(v) - 8}">${Math.round(v * 10) / 10}</text>`).join("")}
+    </svg>`;
+  }
+
+  _curve() {
+    const real = CURVE.map((t) => this._value(curveKey(t)));
+    const shown = this._draft ? CURVE.map((t) => this._draft[t] ?? null) : real;
+    let edit = `<button class="wide" data-act="edit">Edytuj krzywą grzewczą</button>`;
+    if (this._draft) {
+      const rows = CURVE.map((t) => {
+        const v = this._draft[t];
+        if (v === undefined) return "";
+        const options = [];
+        for (let o = 20; o <= 50; o += 0.5) options.push(o);
+        if (!options.includes(v)) options.push(v);
+        return `<div class="row"><span>Na zewnątrz ${t} °C</span><select data-point="${t}">${options.sort((a, b) => a - b)
+          .map((o) => `<option value="${o}" ${o === v ? "selected" : ""}>${o.toFixed(1)} °C</option>`).join("")}</select></div>`;
+      }).join("");
+      edit = `${rows}<div class="bar"><button data-act="cancel">Anuluj</button><button class="on" data-act="save">Zapisz</button></div>`;
+    }
+    return `<div class="body">${this._graph(shown)}${edit}</div>`;
+  }
+
+  _slots() {
+    const now = new Date();
+    const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+    const make = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
+    if (this._period === "day") return { period: "hour", slots: make(24, (i) => new Date(y, m, d, i)), label: (t) => (t.getHours() % 3 ? "" : t.getHours()) };
+    if (this._period === "week") return { period: "day", slots: make(7, (i) => new Date(y, m, d - 6 + i)), label: (t) => ["niedz.", "pon.", "wt.", "śr.", "czw.", "pt.", "sob."][t.getDay()] };
+    if (this._period === "month") return { period: "day", slots: make(new Date(y, m + 1, 0).getDate(), (i) => new Date(y, m, i + 1)), label: (t) => (t.getDate() % 5 === 1 ? t.getDate() : "") };
+    return { period: "month", slots: make(12, (i) => new Date(y, i, 1)), label: (t) => ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"][t.getMonth()] };
+  }
+
+  async _load() {
+    const [, used, made] = CATEGORIES[this._cat];
+    const ids = [this._ids[used], this._ids[made]];
+    const key = `${this._cat}-${this._period}`;
+    const cached = this._stats[key];
+    if (!ids[0] || !ids[1] || cached?.busy || (cached && Date.now() - cached.at < 300000)) return;
+    this._stats[key] = { ...cached, busy: true };
+    const { period, slots } = this._slots();
+    let entry;
+    try {
+      const data = await this._h.callWS({
+        type: "recorder/statistics_during_period",
+        start_time: slots[0].toISOString(), statistic_ids: ids, period, types: ["change"],
+      });
+      const id = (t) => (period === "hour" ? t.getTime() : t.toDateString());
+      const values = ids.map((statId) => {
+        const found = new Map((data[statId] || []).map((r) => [id(new Date(r.start)), r.change || 0]));
+        return slots.map((t) => Math.max(0, found.get(id(t)) || 0));
+      });
+      entry = { at: Date.now(), used: values[0], made: values[1] };
+    } catch (err) {
+      entry = { at: Date.now(), error: true };
+    }
+    this._stats[key] = entry;
+    this._render();
+  }
+
+  _chart(data) {
+    const { slots, label } = this._slots();
+    const sum = (a) => a.reduce((x, y) => x + y, 0);
+    const u = sum(data.used), p = sum(data.made);
+    const max = Math.max(1, ...data.made, ...data.used);
+    const step = 300 / slots.length, w = Math.min(14, step * 0.6), H = 170;
+    const bar = (x, v, cls) => v > 0 ? `<rect class="${cls}" x="${x}" y="${H - (v / max) * 150}" width="${w}" height="${(v / max) * 150}" rx="${Math.min(w / 2, 6)}"/>` : "";
+    const bars = slots.map((t, i) => {
+      const x = 32 + i * step + (step - w) / 2;
+      return `<g><title>${data.used[i].toFixed(1)} / ${data.made[i].toFixed(1)} kWh</title>${bar(x, data.made[i], "made")}${bar(x, data.used[i], "used")}</g>
+        <text x="${x + w / 2}" y="${H + 16}" text-anchor="middle">${label(t)}</text>`;
+    }).join("");
+    const axis = [0.25, 0.5, 0.75, 1].map((f) => `<text x="28" y="${H - f * 150 + 4}" text-anchor="end">${(max * f).toFixed(max < 10 ? 1 : 0)}</text>`).join("");
+    return `<div class="chips"><div>COP<b>${u ? (p / u).toFixed(2) : "—"}</b></div>
+      <div><i class="used"></i>Użyto<b>${u.toFixed(1)} kWh</b></div>
+      <div><i class="made"></i>Wyprodukowano<b>${p.toFixed(1)} kWh</b></div></div>
+      <svg viewBox="0 0 336 192">${axis}${bars}</svg>`;
+  }
+
+  _statsView() {
+    const [title, used, made] = CATEGORIES[this._cat];
+    const data = this._stats[`${this._cat}-${this._period}`];
+    let body;
+    if (!this._ids[used] || !this._ids[made]) body = `<div class="note">Encje energii dla tej kategorii są wyłączone.</div>`;
+    else if (data?.error) body = `<div class="note">Nie udało się pobrać statystyk.</div>`;
+    else if (!data?.used) body = `<div class="note">Wczytuję…</div>`;
+    else body = this._chart(data);
+    return `<div class="body"><div class="switch"><button data-cat="-1">‹</button><b>${title}</b><button data-cat="1">›</button></div>
+      ${body}<div class="bar">${Object.entries(PERIODS).map(([k, v]) => `<button data-period="${k}" class="${k === this._period ? "on" : ""}">${v}</button>`).join("")}</div></div>`;
+  }
+
+  _render() {
+    if (!this._h) return;
+    const sec = (key, title, body) => `<div class="sec ${this._open[key] ? "open" : ""}" data-sec="${key}">${title} ${svg(ICON.chev)}</div>${this._open[key] ? body() : ""}`;
+    this.shadowRoot.innerHTML = `
+<style>
+  :host { display:block; }
+  .wrap { font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif); color: var(--primary-text-color); }
+  .sec { display:flex; justify-content:space-between; align-items:center; padding: 20px 4px 8px; cursor:pointer; font-size:22px; letter-spacing:.5px; text-transform:uppercase; }
+  .sec svg { width:28px; height:28px; fill: var(--secondary-text-color); transition: transform .2s; }
+  .sec.open svg { transform: rotate(180deg); }
+  .body { background: var(--card-background-color, #fff); border-radius:20px; border:1px solid var(--divider-color,#e0e0e0); padding: 12px 16px; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:7px 0; font-size:15px; }
+  select { font-size:15px; padding:6px 8px; border-radius:10px; border:1px solid var(--divider-color,#ccc); background: var(--card-background-color); color: var(--primary-text-color); }
+  button { font:inherit; color:inherit; background:transparent; border:1px solid var(--divider-color,#ccc); border-radius:22px; padding:10px 4px; cursor:pointer; }
+  button.on { background: var(--primary-color); border-color: var(--primary-color); color:#fff; }
+  .wide { width:100%; margin-top:8px; }
+  .bar { display:flex; gap:8px; margin-top:12px; } .bar button { flex:1; min-width:0; }
+  .switch { display:flex; justify-content:space-between; align-items:center; } .switch button { border:0; font-size:22px; padding:4px 16px; }
+  .chips { display:grid; grid-template-columns:1fr 1.4fr 1.8fr; gap:8px; margin:8px 0; font-size:13px; }
+  .chips div { border:1px solid var(--divider-color,#ccc); border-radius:12px; padding:8px; } .chips b { display:block; font-size:16px; }
+  i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; }
+  i.used { background: var(--primary-color); } i.made { background:#8ec9ee; }
+  svg { display:block; width:100%; height:auto; } .sec svg { display:inline; }
+  svg text { fill: var(--secondary-text-color); font-size:11px; } svg text.v { fill: var(--primary-color); font-weight:700; font-size:12px; }
+  rect.used { fill: var(--primary-color); } rect.made { fill:#8ec9ee; }
+  .note { opacity:.7; font-size:13px; padding:12px; text-align:center; }
+</style>
+<div class="wrap">${Object.keys(this._ids).length ? sec("curve", "Krzywa grzewcza", () => this._curve()) + sec("stats", "Statystyki", () => this._statsView())
+      : `<div class="note">Nie znaleziono encji integracji Iglu Aleut.</div>`}</div>`;
+  }
+
+  _click(e) {
+    const el = e.target.closest("[data-sec],[data-act],[data-period],[data-cat]");
+    if (!el) return;
+    const { sec, act, period, cat } = el.dataset;
+    if (sec) this._open[sec] = !this._open[sec];
+    if (act === "edit") {
+      this._draft = {};
+      for (const t of CURVE) {
+        const v = this._value(curveKey(t));
+        if (v !== null && this._ids[`set_${curveKey(t)}`]) this._draft[t] = v;
+      }
+    }
+    if (act === "save") {
+      // zapisujemy tylko punkty, które faktycznie się zmieniły
+      for (const [t, value] of Object.entries(this._draft)) {
+        const key = curveKey(Number(t));
+        if (value !== this._value(key)) this._h.callService("number", "set_value", { entity_id: this._ids[`set_${key}`], value });
+      }
+    }
+    if (act === "save" || act === "cancel") this._draft = null;
+    if (period) this._period = period;
+    if (cat) this._cat = (this._cat + Number(cat) + CATEGORIES.length) % CATEGORIES.length;
+    this._render();
+    if (this._open.stats) this._load();
+  }
+}
+
+customElements.define("iglu-aleut-extra-card", IgluAleutExtraCard);
+window.customCards.push({
+  type: "iglu-aleut-extra-card",
+  name: "Iglu Aleut — krzywa i statystyki",
+  description: "Edycja krzywej grzewczej i wykresy energii",
 });
