@@ -1,7 +1,7 @@
 # Iglu Aleut (Modbus) dla Home Assistant
 
 Nieoficjalna integracja pompy ciepła Iglu Aleut ze sterownikiem **Danfoss**, po lokalnym Modbusie, bez chmury.
-Wersja 0.2.0: **tylko odczyt**.
+Wersja 0.3.0. Zapis do sterownika: temperatura w domu, temperatura wody i tryb ogrzewania; reszta tylko do odczytu.
 
 ## Instalacja (HACS)
 
@@ -18,7 +18,6 @@ Po aktualizacji zrestartuj HA i odśwież przeglądarkę lub wyczyść pamięć 
 ```yaml
 type: custom:iglu-aleut-card
 name: Dom        # opcjonalnie, nazwa w nagłówku
-view: all        # all (zakładki), home, stats, settings
 ```
 
 Statystyki korzystają z historii zapisanej przez Home Assistant, więc zaczynają się od dnia instalacji.

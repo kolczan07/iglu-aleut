@@ -46,14 +46,18 @@ def blocks() -> list[tuple[int, int]]:
     return result
 
 
+def _unit(client, method: str, slave: int) -> dict[str, int]:
+    # pymodbus 3.10 zmienił nazwę argumentu slave na device_id
+    params = inspect.signature(getattr(client, method)).parameters
+    return {"device_id" if "device_id" in params else "slave": slave}
+
+
 async def read_all(client, slave: int) -> dict[int, int]:
     """Zwraca {adres z listy: surowe słowo}. Odrzucone bloki są pomijane."""
     if not client.connected and not await client.connect():
         raise ConnectionError("Brak połączenia Modbus")
 
-    # pymodbus 3.10 zmienił nazwę argumentu slave na device_id
-    params = inspect.signature(client.read_holding_registers).parameters
-    unit = {"device_id" if "device_id" in params else "slave": slave}
+    unit = _unit(client, "read_holding_registers", slave)
 
     words: dict[int, int] = {}
     for start, count in blocks():
@@ -68,6 +72,20 @@ async def read_all(client, slave: int) -> dict[int, int]:
     if not words:
         raise ConnectionError("Sterownik odrzucił wszystkie odczyty")
     return words
+
+
+async def write_register(client, slave: int, address: int, value: int) -> None:
+    """Zapis jednego rejestru (adres z listy Danfossa)."""
+    if not client.connected and not await client.connect():
+        raise ConnectionError("Brak połączenia Modbus")
+    try:
+        reply = await client.write_register(
+            address + ADDRESS_OFFSET, value & 0xFFFF, **_unit(client, "write_register", slave)
+        )
+    except ModbusException as err:
+        raise ConnectionError(str(err)) from err
+    if reply.isError():
+        raise ConnectionError(f"Sterownik odrzucił zapis: {reply}")
 
 
 def decode(reg: Reg, words: dict[int, int], word_order: str):

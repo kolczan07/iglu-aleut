@@ -1,4 +1,4 @@
-"""Pompa ciepła Iglu Aleut po lokalnym Modbusie (tylko odczyt)."""
+"""Pompa ciepła Iglu Aleut po lokalnym Modbusie."""
 from pathlib import Path
 
 from homeassistant.components.frontend import add_extra_js_url
@@ -16,7 +16,9 @@ from .registers import REGISTERS
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 CARD_URL = f"/{DOMAIN}/iglu-aleut-card.js"
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
+PLATFORMS = [
+    Platform.SENSOR, Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SELECT,
+]
 
 
 async def async_setup(hass: HomeAssistant, config) -> bool:

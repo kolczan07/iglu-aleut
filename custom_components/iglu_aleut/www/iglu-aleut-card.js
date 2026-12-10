@@ -1,5 +1,4 @@
-/* Karta Lovelace dla integracji Iglu Aleut (tylko odczyt). */
-const TABS = { home: ["mdi:home", "Dom"], stats: ["mdi:chart-bar", "Statystyki"], settings: ["mdi:cog", "Ustawienia"] };
+/* Karta Lovelace dla integracji Iglu Aleut. Kolory bierze z motywu HA. */
 const PERIODS = { day: "Dzień", week: "Tydzień", month: "Miesiąc", year: "Rok" };
 const CATEGORIES = [
   ["Ogrzewanie domu", "electricity_heating", "energy_heating"],
@@ -10,29 +9,40 @@ const CURVE = [-20, -15, -10, -5, 0, 5, 10, 15, 20];
 
 const CSS = `
 :host{display:block}
-ha-card{display:block;background:linear-gradient(#0d2e57,#08111f);color:#fff;padding:12px;overflow:hidden}
-.box{background:#022658;border:1px solid #05397c;border-radius:20px;margin-bottom:10px;overflow:hidden}
-.head{display:flex;align-items:center;gap:12px;padding:14px 16px;font-size:17px}
-.badge{width:44px;height:44px;border-radius:50%;background:#e3eefc;color:#1672d8;display:flex;align-items:center;justify-content:center}
-.two{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #05397c;border-bottom:1px solid #05397c}
-.tile{padding:20px 16px;cursor:pointer}.tile+.tile{border-left:1px solid #05397c}
-.tile ha-icon{color:#1672d8;--mdc-icon-size:36px}
-.big{font-size:34px;margin:14px 0 2px;white-space:nowrap}
-.rows{padding:12px 16px}.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;cursor:pointer}
-.row b{font-weight:500;text-align:right}
-button{font:inherit;color:inherit;background:#022658;border:1px solid #05397c;border-radius:14px;padding:9px 4px;cursor:pointer}
-button.on{background:#1672d8;border-color:#1672d8}
-.bar{display:flex;gap:6px;margin-bottom:10px}.bar button{flex:1;min-width:0}
-.nav{display:flex;margin:0 -12px -12px;border-top:1px solid #1d3355;background:#031632}
-.nav button{flex:1;background:none;border:0;border-radius:0;opacity:.55;font-size:12px}
-.nav button.on{opacity:1;background:none}.nav ha-icon{display:block;margin:auto}
-.switch{display:flex;align-items:center;justify-content:space-between}.switch button{border:0;background:none;font-size:22px;padding:6px 16px}
+ha-card{display:block;color:var(--primary-text-color);padding:10px 0;overflow:hidden}
+[data-more],[data-pick],summary,button{cursor:pointer}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--divider-color,#555);border-radius:14px;padding:8px 4px}
+button.on{background:var(--primary-color);border-color:var(--primary-color);color:var(--text-primary-color,#fff)}
+ha-icon{color:var(--primary-color)}
+.out{display:inline-block;margin:0 8px;padding:6px 16px;border-radius:30px;border:1px solid var(--divider-color,#555);text-align:center;font-size:17px}
+.out small{display:block;font-size:11px;letter-spacing:2px;opacity:.7}
+.head{display:flex;align-items:center;gap:14px;margin:8px 16px;padding-bottom:12px;border-bottom:1px solid var(--divider-color,#555);font-size:19px}
+.badge{width:46px;height:46px;border-radius:50%;background:rgba(41,128,185,.18);display:flex;align-items:center;justify-content:center}
+.head .info{margin-left:auto;color:var(--secondary-text-color)}.head .info.bad{color:var(--error-color,#e53935)}
+.two{display:grid;grid-template-columns:1fr 1fr;margin:0 16px;padding-bottom:12px;border-bottom:1px solid var(--divider-color,#555)}
+.tile{padding:6px 0}.tile+.tile{border-left:1px solid var(--divider-color,#555);padding-left:16px}
+.tile ha-icon{--mdc-icon-size:40px}
+.big{font-size:36px;margin:14px 0 2px;white-space:nowrap}
+.four{display:grid;grid-template-columns:repeat(3,1fr) 1.2fr;gap:6px;padding:12px 16px;font-size:13px}
+.four b{display:block;margin-top:4px;font-size:16px;font-weight:400}
+summary{display:flex;justify-content:space-between;align-items:center;padding:14px 8px;font-size:20px;text-transform:uppercase;list-style:none}
+summary::-webkit-details-marker{display:none}
+details[open] summary ha-icon{transform:rotate(180deg)}summary ha-icon{color:inherit}
+.set{display:flex;align-items:center;gap:12px;border:1px solid var(--divider-color,#555);border-radius:30px;padding:20px 16px;margin-bottom:10px;cursor:pointer}
+.set .val{font-size:26px;white-space:nowrap}.set span.name{flex:1;font-size:17px}
+.set .go{font-size:12px;letter-spacing:2px;opacity:.8}
+.pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 8px 12px}
+.season{display:flex;justify-content:space-between;align-items:center;padding:8px 16px}
+select{font:inherit;color:inherit;background:var(--card-background-color,#1c1c1c);border:0;padding:6px}
+.rows{padding:0 16px 8px}.row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--divider-color,#555)}
+.row:last-child{border:0}.row b{font-weight:400;text-align:right}
+.bar{display:flex;gap:6px;padding:0 8px 10px}.bar button{flex:1;min-width:0}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:0 8px 8px}.switch button{border:0;font-size:22px;padding:4px 16px}
 .chips{display:grid;grid-template-columns:1fr 1.4fr 1.8fr;gap:8px;padding:0 12px 8px}
-.chip{background:#044492;border-radius:10px;padding:8px 10px;font-size:13px}.chip b{display:block;font-size:17px}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#1672d8;margin-right:5px}.dot.p{background:#80bcff}
-svg{display:block;width:100%;height:auto}svg text{fill:#c8d6ea;font-size:11px}svg text.v{fill:#3b93f0;font-weight:700;font-size:12px}
-summary{padding:16px;cursor:pointer;font-size:17px;text-transform:uppercase}
-.body{padding:0 16px 12px}.note{opacity:.7;font-size:13px;padding:8px 16px 14px;text-align:center}
+.chip{border:1px solid var(--divider-color,#555);border-radius:10px;padding:8px 10px;font-size:13px}.chip b{display:block;font-size:17px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--primary-color);margin-right:5px}.dot.p{background:#8ec9ee}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--secondary-text-color,#aaa);font-size:11px}svg text.v{fill:var(--primary-color,#2980b9);font-weight:700;font-size:12px}
+.note{opacity:.7;font-size:13px;padding:8px 16px 14px;text-align:center}
 `;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -42,22 +52,21 @@ class IgluAleutCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._tab = "home";
     this._period = "week";
     this._cat = 0;
-    this._open = new Set(["curve"]);
+    this._open = new Set(["setpoint", "state"]);
+    this._picking = null;
     this._stats = {};
     this.shadowRoot.addEventListener("click", (e) => this._click(e));
+    this.shadowRoot.addEventListener("change", (e) => this._change(e));
   }
 
   setConfig(config) {
-    if (config.view && config.view !== "all" && !TABS[config.view]) throw new Error("view: all, home, stats lub settings");
     this._config = config;
-    if (config.view && config.view !== "all") this._tab = config.view;
     this._sig = null;
   }
 
-  getCardSize() { return 8; }
+  getCardSize() { return 14; }
   static getStubConfig() { return {}; }
 
   set hass(hass) {
@@ -76,7 +85,7 @@ class IgluAleutCard extends HTMLElement {
       this._sig = sig;
       this._render();
     }
-    if (this._tab === "stats") this._load();
+    if (this._open.has("stats")) this._load();
   }
 
   _state(key) {
@@ -89,7 +98,7 @@ class IgluAleutCard extends HTMLElement {
     if (this._state("ready_ok") === null && this._state("compressor_on") === null) return "Brak danych";
     if (this._on("alarm")) return "Alarm";
     if (this._state("on") === "off") return "Wyłączona";
-    if (this._on("compressor_on")) return this._on("hot_water_valve_start") ? "Grzeje wodę" : "Pracuje";
+    if (this._on("compressor_on")) return this._on("hot_water_valve_start") ? "Ciepła woda" : this._on("active_cooling_rq") || this._on("cooling_rq") ? "Chłodzenie" : "Ogrzewanie";
     return this._on("ready_ok") ? "Gotowy do pracy" : "Czeka";
   }
 
@@ -97,20 +106,57 @@ class IgluAleutCard extends HTMLElement {
     return `<div class="row" data-more="${key}"><span>${label}</span><b>${esc(value)}</b></div>`;
   }
 
-  _home() {
+  _temp(key, digits = 1) { return num(this._state(key), digits) + " °C"; }
+
+  _section(key, title, body) {
+    return `<details data-section="${key}" ${this._open.has(key) ? "open" : ""}><summary>${title}<ha-icon icon="mdi:chevron-down"></ha-icon></summary>${body}</details>`;
+  }
+
+  _setpoint(key, icon, label, step) {
+    const entity = this._hass.states[this._ids[key]];
+    const value = this._state(key);
+    let list = "";
+    if (this._picking === key && entity) {
+      const { min, max } = entity.attributes;
+      for (let v = Number(min); v <= Number(max); v += step)
+        list += `<button data-set="${key}" data-value="${v}" class="${Number(value) === v ? "on" : ""}">${v.toFixed(1)}</button>`;
+      list = `<div class="pick">${list}</div>`;
+    }
+    return `<div class="set" data-pick="${key}"><span class="val">${num(value)} °C</span><ha-icon icon="${icon}"></ha-icon>
+      <span class="name">${label}</span><span class="go">WYBIERZ</span></div>${list}`;
+  }
+
+  _main() {
     const tile = (key, icon, label) => `<div class="tile" data-more="${key}"><ha-icon icon="${icon}"></ha-icon>
-      <div class="big">${num(this._state(key))} °C</div><div>${label}</div></div>`;
-    return `<div class="box"><div class="head"><div class="badge"><ha-icon icon="mdi:heat-pump"></ha-icon></div>
-      <div><b>POMPA CIEPŁA</b> ${esc(this._config.name || "")}</div></div>
+      <div class="big">${this._temp(key)}</div><div>${label}</div></div>`;
+    const cell = (label, key, value) => `<div data-more="${key}">${label}<b>${esc(value)}</b></div>`;
+    const mode = this._state("set_mode");
+    const options = this._hass.states[this._ids.set_mode]?.attributes.options || [];
+    const rows = [
+      ["Bufor", "buffer_t"], ["CWU (boiler)", "boiler_t"], ["Zewnętrzna", "outdoor_t"],
+      ["Dolne źródło — zasilanie", "glycol_out_t"], ["Dolne źródło — powrót", "glycol_in_t"],
+      ["Nastawa salon", "indoor_sp"], ["Nastawa CWU", "hot_water_sp"],
+    ].map(([label, key]) => this._row(label, key, this._temp(key))).join("")
+      + this._row("Pobór mocy", "power_electricity", num(this._state("power_electricity")) + " kW")
+      + this._row("Moc grzewcza", "power_heating", num(this._state("power_heating")) + " kW")
+      + this._row("Wersja oprogramowania", "sw_version", num(this._state("sw_version")));
+    return `<div class="out" data-more="outdoor_t">${this._temp("outdoor_t")}<small>OUT</small></div>
+      <div class="head"><div class="badge"><ha-icon icon="mdi:heat-pump"></ha-icon></div>
+        <div>POMPA CIEPŁA ${esc(this._config.name || "")}</div>
+        <ha-icon class="info ${this._on("alarm") || this._on("warning") ? "bad" : ""}" data-more="active_alarms" icon="mdi:alert-circle"></ha-icon></div>
       <div class="two">${tile("indoor_t", "mdi:home-outline", "Temperatura ogólna")}${tile("boiler_t", "mdi:water-outline", "Temperatura wody")}</div>
-      <div class="rows">
-        ${this._row("COP", "cop", num(this._state("cop"), 2))}
-        ${this._row("Używając", "power_electricity", num(this._state("power_electricity"), 2) + " kW")}
-        ${this._row("Produkując", "power_heating", num(this._state("power_heating"), 2) + " kW")}
-        ${this._row("Temperatura zewnętrzna", "outdoor_t", num(this._state("outdoor_t")) + " °C")}
-        ${this._row("Zasilanie / powrót", "water_out_t", num(this._state("water_out_t")) + " / " + num(this._state("water_in_t")) + " °C")}
-        ${this._row("Status", "ready_ok", this._status())}
-      </div></div>`;
+      <div class="four">${cell("COP", "cop", num(this._state("cop"), 2))}
+        ${cell("Używając", "power_electricity", num(this._state("power_electricity"), 2) + " kW")}
+        ${cell("Produkując", "power_heating", num(this._state("power_heating"), 2) + " kW")}
+        ${cell("Status", "ready_ok", this._status())}</div>
+      ${this._section("setpoint", "Punkt ustawienia", this._setpoint("set_indoor_sp", "mdi:home-outline", "Temperatura w domu", 0.5)
+        + this._setpoint("set_hot_water_sp", "mdi:water-outline", "Temperatura wody", 1))}
+      <div class="season"><span>Kontrola sezonowa</span><select data-select="set_mode" ${mode === null ? "disabled" : ""}>
+        ${options.map((o) => `<option ${o === mode ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>
+      ${this._section("state", "Stan urządzenia", `<div class="rows">${rows}</div>`)}
+      ${this._section("curve", "Krzywa grzewcza", this._curve())}
+      ${this._section("stats", "Statystyki", this._statsView())}
+      ${this._section("other", "Pozostałe", this._other())}`;
   }
 
   _range() {
@@ -162,8 +208,8 @@ class IgluAleutCard extends HTMLElement {
     else if (data?.error) body = `<div class="note">Nie udało się pobrać statystyk: ${esc(data.error)}</div>`;
     else if (!data?.used) body = `<div class="note">Wczytuję…</div>`;
     else body = this._chart(data);
-    return `<div class="box switch"><button data-cat="-1">‹</button><b>${title}</b><button data-cat="1">›</button></div>
-      <div class="box"><div class="head" style="justify-content:center">POMPA CIEPŁA&nbsp;<b>${esc(this._config.name || "")}</b></div>${body}</div>
+    return `<div class="switch"><button data-cat="-1">‹</button><b>${title}</b><button data-cat="1">›</button></div>
+      ${body}
       <div class="bar">${buttons}</div>`;
   }
 
@@ -199,30 +245,33 @@ class IgluAleutCard extends HTMLElement {
     </svg>`;
   }
 
-  _settings() {
-    const section = (key, title, body) => `<details class="box" data-section="${key}" ${this._open.has(key) ? "open" : ""}><summary>${title}</summary>${body}</details>`;
+  _other() {
     const text = (key, unit = "") => (this._state(key) === null ? "—" : this._state(key) + unit);
     const eco = this._state("eco") === null ? "—" : this._on("eco") ? "Włączony" : "Wyłączony";
     const day = this._state("disinfection_day");
     const disinfection = day === null ? "—" : day === "---" ? "Wyłączona" : `${day}, ${text("disinfection_hour")}:00`;
-    return section("curve", "Krzywa grzewcza", this._curve())
-      + section("mode", "Tryb pracy", `<div class="body">${this._row("Tryb ECO", "eco", eco)}${this._row("Źródło ciepła", "heat_type_mode", text("heat_type_mode"))}</div>`)
-      + section("season", "Kontrola sezonowa", `<div class="body">${this._row("Tryb ogrzewania", "mode", text("mode"))}</div>`)
-      + section("water", "Sterowanie ciepłą wodą", `<div class="body">
-          ${this._row("Tryb ciepłej wody", "domestic_hot_water_mode", text("domestic_hot_water_mode"))}
-          ${this._row("Normalna temperatura", "hot_water_sp", num(this._state("hot_water_sp"), 0) + " °C")}
-          ${this._row("Czas dezynfekcji", "disinfection_day", disinfection)}</div>`)
-      + `<div class="note">Tylko podgląd, ustawienia zmienisz w aplikacji lub na sterowniku.</div>`;
+    return `<div class="rows">${this._row("Tryb ECO", "eco", eco)}
+      ${this._row("Źródło ciepła", "heat_type_mode", text("heat_type_mode"))}
+      ${this._row("Tryb ciepłej wody", "domestic_hot_water_mode", text("domestic_hot_water_mode"))}
+      ${this._row("Czas dezynfekcji", "disinfection_day", disinfection)}</div>`;
   }
 
   _render() {
     if (!this._hass) return;
-    const nav = !this._config.view || this._config.view === "all";
-    let body;
-    if (!Object.keys(this._ids).length) body = `<div class="note">Nie znaleziono encji integracji Iglu Aleut.</div>`;
-    else body = { home: () => this._home(), stats: () => this._statsView(), settings: () => this._settings() }[this._tab]();
-    this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card>${body}${nav ? `<div class="nav">${Object.entries(TABS).map(([k, [icon, label]]) =>
-      `<button data-tab="${k}" class="${k === this._tab ? "on" : ""}"><ha-icon icon="${icon}"></ha-icon>${label}</button>`).join("")}</div>` : ""}</ha-card>`;
+    const body = Object.keys(this._ids).length ? this._main() : `<div class="note">Nie znaleziono encji integracji Iglu Aleut.</div>`;
+    this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card>${body}</ha-card>`;
+  }
+
+  _call(key, value) {
+    const entity_id = this._ids[key];
+    if (!entity_id) return;
+    const [domain, service, field] = key === "set_mode" ? ["select", "select_option", "option"] : ["number", "set_value", "value"];
+    this._hass.callService(domain, service, { entity_id, [field]: value });
+  }
+
+  _change(e) {
+    const key = e.target.dataset.select;
+    if (key) this._call(key, e.target.value);
   }
 
   _click(e) {
@@ -232,24 +281,30 @@ class IgluAleutCard extends HTMLElement {
       e.preventDefault();
       const key = summary.parentElement.dataset.section;
       this._open.has(key) ? this._open.delete(key) : this._open.add(key);
-      return this._render();
+      this._render();
+      if (this._open.has("stats")) this._load();
+      return;
     }
-    const el = e.target.closest("[data-tab],[data-period],[data-cat],[data-more]");
+    const el = e.target.closest("[data-period],[data-cat],[data-set],[data-pick],[data-more]");
     if (!el) return;
-    const { tab, period, cat, more } = el.dataset;
+    const { period, cat, set, value, pick, more } = el.dataset;
     if (more) {
       const entityId = this._ids[more];
       if (entityId) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
       return;
     }
-    if (tab) this._tab = tab;
+    if (set) {
+      this._call(set, Number(value));
+      this._picking = null;
+    }
+    if (pick) this._picking = this._picking === pick ? null : pick;
     if (period) this._period = period;
     if (cat) this._cat = (this._cat + Number(cat) + CATEGORIES.length) % CATEGORIES.length;
     this._render();
-    if (this._tab === "stats") this._load();
+    if (this._open.has("stats")) this._load();
   }
 }
 
 customElements.define("iglu-aleut-card", IgluAleutCard);
 window.customCards = window.customCards || [];
-window.customCards.push({ type: "iglu-aleut-card", name: "Iglu Aleut", description: "Pompa ciepła: dom, statystyki, ustawienia" });
+window.customCards.push({ type: "iglu-aleut-card", name: "Iglu Aleut", description: "Pompa ciepła: odczyty, nastawy, krzywa, statystyki" });
