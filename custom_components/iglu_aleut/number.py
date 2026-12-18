@@ -8,7 +8,8 @@ from .registers import REGISTERS
 
 # klucz: (minimum, maksimum) z listy Modbus
 LIMITS = {"hot_water_sp": (35, 65), "indoor_sp": (18, 25)}
-LIMITS.update({r.key: (20, 50) for r in REGISTERS if r.key.startswith("curve_")})
+LIMITS["curve_offset"] = (-10, 10)
+LIMITS.update({r.key: (20, 50) for r in REGISTERS if r.key.startswith("curve_") and r.key != "curve_offset"})
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:

@@ -430,7 +430,7 @@ class IgluAleutExtraCard extends HTMLElement {
         this._ids[e.translation_key] ??= e.entity_id;
       }
     }
-    const sig = CURVE.map((t) => this._value(curveKey(t))).join("|");
+    const sig = [this._value("curve_offset"), ...CURVE.map((t) => this._value(curveKey(t)))].join("|");
     if (sig !== this._sig) { this._sig = sig; this._render(); }
     if (this._open.stats) this._load();
   }
@@ -456,6 +456,9 @@ class IgluAleutExtraCard extends HTMLElement {
   _curve() {
     const real = CURVE.map((t) => this._value(curveKey(t)));
     const shown = this._draft ? CURVE.map((t) => this._draft[t] ?? null) : real;
+    const off = this._value("curve_offset");
+    const offset = off === null || !this._ids["set_curve_offset"] ? "" :
+      `<div class="row"><span>Przesunięcie krzywej</span><span class="step"><button data-off="-0.5">−</button> <b>${off > 0 ? "+" : ""}${off.toFixed(1)} °C</b> <button data-off="0.5">+</button></span></div>`;
     let edit = `<button class="wide" data-act="edit">Edytuj krzywą grzewczą</button>`;
     if (this._draft) {
       const rows = CURVE.map((t) => {
@@ -469,7 +472,7 @@ class IgluAleutExtraCard extends HTMLElement {
       }).join("");
       edit = `${rows}<div class="bar"><button data-act="cancel">Anuluj</button><button class="on" data-act="save">Zapisz</button></div>`;
     }
-    return `<div class="body">${this._graph(shown)}${edit}</div>`;
+    return `<div class="body">${this._graph(shown)}${offset}${edit}</div>`;
   }
 
   _slots() {
@@ -555,6 +558,7 @@ class IgluAleutExtraCard extends HTMLElement {
   select { font-size:15px; padding:6px 8px; border-radius:10px; border:1px solid var(--divider-color,#ccc); background: var(--card-background-color); color: var(--primary-text-color); }
   button { font:inherit; color:inherit; background:transparent; border:1px solid var(--divider-color,#ccc); border-radius:22px; padding:10px 4px; cursor:pointer; }
   button.on { background: var(--primary-color); border-color: var(--primary-color); color:#fff; }
+  .step button { width:40px; padding:6px 0; font-size:20px; } .step b { display:inline-block; min-width:78px; text-align:center; }
   .wide { width:100%; margin-top:8px; }
   .bar { display:flex; gap:8px; margin-top:12px; } .bar button { flex:1; min-width:0; }
   .switch { display:flex; justify-content:space-between; align-items:center; } .switch button { border:0; font-size:22px; padding:4px 16px; }
@@ -572,6 +576,14 @@ class IgluAleutExtraCard extends HTMLElement {
   }
 
   _click(e) {
+    const stp = e.target.closest("[data-off]");
+    if (stp) {
+      const cur = this._value("curve_offset");
+      if (cur === null) return;
+      const value = Math.min(10, Math.max(-10, Math.round((cur + Number(stp.dataset.off)) * 10) / 10));
+      this._h.callService("number", "set_value", { entity_id: this._ids["set_curve_offset"], value });
+      return;
+    }
     const el = e.target.closest("[data-sec],[data-act],[data-period],[data-cat]");
     if (!el) return;
     const { sec, act, period, cat } = el.dataset;
